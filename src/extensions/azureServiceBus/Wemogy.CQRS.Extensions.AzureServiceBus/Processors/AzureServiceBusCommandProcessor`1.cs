@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Azure.Messaging.ServiceBus;
@@ -44,13 +45,16 @@ namespace Wemogy.CQRS.Extensions.AzureServiceBus.Processors
         public async Task HandleMessageAsync(ProcessMessageEventArgs arg)
         {
             using var activity = Observability.DefaultActivities.StartActivity(_handleMessageActivityName);
-            var scheduledCommand = ScheduledCommandDeserializer.Deserialize<TCommand>(
-                arg.Message.Body,
-                _isRawCommandMessageSupported,
-                arg.Message.GetMessageFormat());
+            var startTimestamp = Stopwatch.GetTimestamp();
+            Exception? failure = null;
 
             try
             {
+                var scheduledCommand = ScheduledCommandDeserializer.Deserialize<TCommand>(
+                    arg.Message.Body,
+                    _isRawCommandMessageSupported,
+                    arg.Message.GetMessageFormat());
+
                 using var scope = _serviceProviders.CreateScope(scheduledCommand.Dependencies);
 
                 var scheduledCommandRunner = scope.ServiceProvider.GetRequiredService<IScheduledCommandRunner<TCommand>>();
@@ -59,8 +63,18 @@ namespace Wemogy.CQRS.Extensions.AzureServiceBus.Processors
             }
             catch (Exception e)
             {
+                failure = e;
                 activity?.AddException(e);
                 throw;
+            }
+            finally
+            {
+                CommandMessageMetrics.RecordProcessed(
+                    arg.FullyQualifiedNamespace,
+                    arg.EntityPath,
+                    typeof(TCommand),
+                    startTimestamp,
+                    failure);
             }
         }
 
