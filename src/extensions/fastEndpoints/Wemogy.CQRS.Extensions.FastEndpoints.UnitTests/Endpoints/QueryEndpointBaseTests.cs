@@ -11,7 +11,8 @@ using Wemogy.CQRS.Queries.Abstractions;
 
 namespace Wemogy.CQRS.Extensions.FastEndpoints.UnitTests.Endpoints;
 
-public class QueryEndpointBaseTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection(TestWebAppCollection.Name)]
+public class QueryEndpointBaseTests
 {
     private readonly WebApplicationFactory<Program> _factory;
 
