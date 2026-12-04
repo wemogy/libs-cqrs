@@ -55,3 +55,32 @@ services
 
 Raw messages carry no command query dependencies, so neither the command nor its pre- and
 post-processors may rely on ambient context such as a tenant or a user resolved from them.
+
+## Metrics
+
+The Azure Service Bus processors record every message they handle on the histogram
+`messaging.process.duration` (seconds) of the `Wemogy.CQRS` meter. Name and tags follow the
+OpenTelemetry semantic conventions for messaging:
+
+| Tag                          | Value                                                      |
+| ---------------------------- | ---------------------------------------------------------- |
+| `messaging.system`           | `servicebus`                                               |
+| `messaging.operation.name`   | `process`                                                  |
+| `messaging.operation.type`   | `process`                                                  |
+| `messaging.destination.name` | the queue the message came from                            |
+| `server.address`             | the fully qualified Service Bus namespace                  |
+| `wemogy.cqrs.command`        | the name of the command type                               |
+| `error.type`                 | only on failures: the full name of the exception type      |
+
+The histogram's count is the number of handled messages, so it also answers how many messages
+of which queue a process handled and how many of them failed. A failure is recorded whether it
+happened while deserializing the message or while running the command. Which process, pod or
+cluster handled a message comes from the OpenTelemetry resource of the host, not from a tag.
+
+The meter is only exported if the host's OpenTelemetry setup listens to it, either through
+`MonitoringEnvironment.WithCQRS()` or with `.AddMeter("Wemogy.CQRS")` on the meter provider. In
+Prometheus (OTLP translation), handled messages per queue over the last five minutes are:
+
+```promql
+sum by (messaging_destination_name) (increase(messaging_process_duration_seconds_count[5m]))
+```
