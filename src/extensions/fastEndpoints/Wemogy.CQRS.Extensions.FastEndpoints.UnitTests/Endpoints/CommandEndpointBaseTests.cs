@@ -11,7 +11,8 @@ using Wemogy.CQRS.Extensions.FastEndpoints.UnitTests.TestApplication.ValueObject
 
 namespace Wemogy.CQRS.Extensions.FastEndpoints.UnitTests.Endpoints;
 
-public class CommandEndpointBaseTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection(TestWebAppCollection.Name)]
+public class CommandEndpointBaseTests
 {
     private readonly WebApplicationFactory<Program> _factory;
 

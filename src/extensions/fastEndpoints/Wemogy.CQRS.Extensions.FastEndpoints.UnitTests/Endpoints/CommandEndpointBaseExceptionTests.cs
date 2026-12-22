@@ -7,7 +7,8 @@ using Wemogy.CQRS.Extensions.FastEndpoints.TestWebApp.Commands.ThrowError;
 
 namespace Wemogy.CQRS.Extensions.FastEndpoints.UnitTests.Endpoints;
 
-public class CommandEndpointBaseExceptionTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection(TestWebAppCollection.Name)]
+public class CommandEndpointBaseExceptionTests
 {
     private readonly WebApplicationFactory<Program> _factory;
 

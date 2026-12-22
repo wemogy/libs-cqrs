@@ -79,8 +79,10 @@ cluster handled a message comes from the OpenTelemetry resource of the host, not
 
 The meter is only exported if the host's OpenTelemetry setup listens to it, either through
 `MonitoringEnvironment.WithCQRS()` or with `.AddMeter("Wemogy.CQRS")` on the meter provider. In
-Prometheus (OTLP translation), handled messages per queue over the last five minutes are:
+Prometheus or Mimir (OTLP translation) the series is `messaging_process_duration_seconds_count`
+when the backend appends unit suffixes, and `messaging_process_duration_count` when it does not
+(Mimir's default). Handled messages per queue over the last five minutes:
 
 ```promql
-sum by (messaging_destination_name) (increase(messaging_process_duration_seconds_count[5m]))
+sum by (messaging_destination_name) (increase(messaging_process_duration_count[5m]))
 ```

@@ -67,6 +67,22 @@ namespace Wemogy.CQRS.Extensions.AzureServiceBus.Services
                 message.SessionId = sessionId;
             }
 
+            var messageIdResolver = delayOptions?.MessageIdResolver;
+
+            if (messageIdResolver != null)
+            {
+                var messageId = messageIdResolver(scheduledCommand.Command);
+
+                if (string.IsNullOrWhiteSpace(messageId))
+                {
+                    throw Error.Validation(
+                        "InvalidMessageId",
+                        "The message id resolver returned an empty message id. Return a non-empty id or do not set a resolver.");
+                }
+
+                message.MessageId = messageId;
+            }
+
             if (delayOptions != null)
             {
                 if (delayOptions.Delay == TimeSpan.Zero)
